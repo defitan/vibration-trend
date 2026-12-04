@@ -424,6 +424,14 @@ def classify(t, v):
 def solve_case(data):
     t = [float(x) for x in data["timestamps"]]
     v = [float(x) for x in data["values"]]
+    # Defensive: drop pairs with non-finite or non-positive values so a stray
+    # bad reading can never crash the log-space analysis.
+    pairs = [(a, b) for a, b in zip(t, v) if math.isfinite(a) and math.isfinite(b) and b > 0]
+    pairs.sort(key=lambda p: p[0])  # tolerate out-of-order readings
+    if len(pairs) < 4:
+        return {"label": "insufficient_data", "onset_time": None}
+    t = [a for a, _ in pairs]
+    v = [b for _, b in pairs]
     label, onset = classify(t, v)
     if onset is not None:
         onset = min(max(onset, t[0]), t[-1])
